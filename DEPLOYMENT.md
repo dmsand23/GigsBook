@@ -72,8 +72,9 @@ Nama performer di form event diambil dari spreadsheet **DATABASE_PERFORMER** lew
 3. console.cloud.google.com > **APIs & Services > Library** > aktifkan **Google Sheets API** (gratis).
 4. **Credentials > Create credentials > API key** > *API restrictions* > **Restrict key > Google Sheets API**.
 5. Vercel > Environment Variables: `PERFORMER_SHEET_ID` (bagian antara `/d/` dan `/edit` pada URL) dan `GOOGLE_SHEETS_API_KEY` (tandai *Sensitive*) > **Redeploy**.
-6. Struktur yang dibaca: baris 1 = judul kolom. Kolom nama dikenali dari judul (mis. *Band Indonesia*, *Solois…*, *Performer*; bila tidak ada yang cocok dipakai kolom A), kolom alias dari judul yang memuat "alias". Kolom lain (mis. *Link foto*) diabaikan. Nama sama antar-tab ditampilkan sekali.
+6. Struktur yang dibaca: baris 1 = judul kolom. Kolom nama dikenali dari judul (mis. *Band Indonesia*, *Solois…*, *Performer*; bila tidak ada yang cocok dipakai kolom A), kolom alias dari judul yang memuat "alias". Kolom foto dikenali dari judul yang memuat "foto"/"photo". Nama sama antar-tab ditampilkan sekali.
 7. Pemecahan masalah: Vercel > Logs, cari `[api/performers]`. 403 = key salah/Sheets API belum aktif; 404/400 = ID salah atau file masih `.xlsx`; `not_configured` = variabel env belum diisi. Saat gagal, form tetap bisa diisi manual (saran memakai riwayat performer milikmu sendiri).
+8. **Foto performer.** Isi kolom *Link foto* dengan link yang bila dibuka langsung menampilkan gambar `.jpg/.png/.webp` (mis. cover Spotify `i.scdn.co`, Wikimedia Commons). Hanya `https`; tipe gambar raster, maks. ±1,5 MB. Foto tampil di saran autocomplete, baris performer di form event, dan halaman Performer; tanpa foto atau link tidak valid = tampil inisial. Foto diambil server lewat `/api/performers/photo` (browser hanya mengirim nama performer, bukan URL), jadi CSP `img-src` tidak dilonggarkan. Link Google Drive biasa (halaman pratinjau) tidak akan terbaca sebagai gambar.
 
 ## 5. Deploy ke Vercel
 1. vercel.com > **Add New > Project** > impor repository GitHub tadi.

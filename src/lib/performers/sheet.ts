@@ -8,10 +8,27 @@ export interface PerformerEntry {
   name: string;
   /** Teks alias mentah (mis. "FSTVLST", "sebelumnya Slap It Out"); boleh kosong. Dipakai untuk pencarian & petunjuk. */
   alias: string;
+  /** URL foto (hanya https, langsung ke file gambar); kosong bila tidak ada/tidak valid. Tidak pernah dikirim ke browser. */
+  photo: string;
 }
 
 const MAX_NAME = 80; // sama dengan maxLength kolom performer di form event
 const MAX_ALIAS = 120;
+const MAX_URL = 600;
+
+/** Terima hanya URL https tanpa kredensial; selain itu dianggap tidak ada foto. */
+export function cleanPhotoUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const v = raw.trim();
+  if (!v || v.length > MAX_URL) return '';
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'https:' || u.username || u.password) return '';
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
 
 /** Buang karakter kontrol & spasi ganda; potong ke panjang maksimum. */
 function clean(raw: unknown, max: number): string {
@@ -25,13 +42,14 @@ export function searchKey(s: string): string {
   return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('id-ID').replace(/\s+/g, ' ').trim();
 }
 
-interface ColumnMap { name: number; alias: number }
+interface ColumnMap { name: number; alias: number; photo: number }
 
 function detectColumns(header: unknown[]): ColumnMap {
   const cells = header.map((c) => searchKey(typeof c === 'string' ? c : ''));
   const alias = cells.findIndex((c) => /alias/.test(c));
   const named = cells.findIndex((c) => /^(band|solois|performer|artis|artist|nama|name)\b/.test(c) || /\b(band|solois|performer|artis|artist)\b/.test(c));
-  return { name: named >= 0 ? named : 0, alias };
+  const photo = cells.findIndex((c) => /foto|photo|gambar|image/.test(c));
+  return { name: named >= 0 ? named : 0, alias, photo };
 }
 
 /** Ubah isi satu tab (baris pertama = judul kolom) menjadi daftar performer. Baris kosong dilewati. */
@@ -43,7 +61,11 @@ export function parseTab(rows: unknown[][]): PerformerEntry[] {
     if (!Array.isArray(row)) continue;
     const name = clean(row[cols.name], MAX_NAME);
     if (!name) continue;
-    out.push({ name, alias: cols.alias >= 0 ? clean(row[cols.alias], MAX_ALIAS) : '' });
+    out.push({
+      name,
+      alias: cols.alias >= 0 ? clean(row[cols.alias], MAX_ALIAS) : '',
+      photo: cols.photo >= 0 ? cleanPhotoUrl(row[cols.photo]) : '',
+    });
   }
   return out;
 }
@@ -57,6 +79,7 @@ export function dedupePerformers(lists: PerformerEntry[][]): PerformerEntry[] {
       if (!key) continue;
       const prev = map.get(key);
       if (!prev) { map.set(key, { ...e }); continue; }
+      if (e.photo && !prev.photo) prev.photo = e.photo;
       if (e.alias && !prev.alias) prev.alias = e.alias;
       else if (e.alias && !searchKey(prev.alias).includes(searchKey(e.alias))) prev.alias = `${prev.alias}; ${e.alias}`.slice(0, MAX_ALIAS);
     }
@@ -81,4 +104,10 @@ export function searchPerformers(entries: PerformerEntry[], query: string, limit
   }
   scored.sort((a, b) => b.score - a.score || a.e.name.length - b.e.name.length || a.e.name.localeCompare(b.e.name, 'id-ID'));
   return scored.slice(0, limit).map((s) => s.e);
+}
+
+/** Cari satu performer berdasarkan nama persis (tanpa peduli huruf besar/kecil & spasi). */
+export function findPerformer(entries: PerformerEntry[], name: string): PerformerEntry | undefined {
+  const key = searchKey(name);
+  return key ? entries.find((e) => searchKey(e.name) === key) : undefined;
 }

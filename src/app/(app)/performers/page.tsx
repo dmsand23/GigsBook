@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronDown, ChevronRight, Crown, Mic2, Search, Ticket } from 'lucide-react';
 import { useEvents } from '@/components/providers/events-provider';
 import { Card, Input, Spinner } from '@/components/ui';
+import { PerformerPhoto } from '@/components/performer-avatar';
 import { formatDateLong } from '@/lib/schemas/event';
 import { fill, useLanguage } from '@/lib/i18n';
 import { computePerformers } from '@/lib/stats';
@@ -37,10 +38,11 @@ function Avatar({ name, top }: { name: string; top: boolean }) {
     <span className="relative shrink-0">
       <span
         aria-hidden
-        className="flex h-12 w-12 items-center justify-center rounded-full text-[15px] font-extrabold tracking-tight text-white shadow-sm ring-2 ring-surface"
+        className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-[15px] font-extrabold tracking-tight text-white shadow-sm ring-2 ring-surface"
         style={{ background: AVATARS[hash(name.toLowerCase()) % AVATARS.length] }}
       >
         {initials(name)}
+        <PerformerPhoto name={name} />
       </span>
       {top && (
         <span aria-hidden className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-amber-950 ring-2 ring-surface">

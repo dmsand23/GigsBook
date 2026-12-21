@@ -4,8 +4,9 @@
 // di database tetap bisa dipakai (teks yang diketik langsung menjadi nilai; memilih saran hanya mengisi nama baku).
 // Bila layanan gagal, saran dari riwayat performer milik pengguna sendiri dipakai sebagai cadangan.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Music2, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import { Input } from '@/components/ui';
+import { PerformerAvatar } from '@/components/performer-avatar';
 import { useSession } from '@/components/providers/session-provider';
 import { fill, useLanguage } from '@/lib/i18n';
 
@@ -13,7 +14,7 @@ const MIN_CHARS = 2;
 const DEBOUNCE_MS = 250;
 const LOCAL_LIMIT = 8;
 
-interface Suggestion { id: string; name: string; alias: string }
+interface Suggestion { id: string; name: string; alias: string; hasPhoto: boolean }
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
 interface Props {
@@ -54,9 +55,9 @@ export function PerformerInput({ value, onChange, ariaLabel, fallbackNames = [] 
           signal: ctrl.signal,
           cache: 'no-store',
         });
-        const body = (await res.json().catch(() => null)) as { results?: Suggestion[]; message?: string } | null;
+        const body = (await res.json().catch(() => null)) as { results?: { id: string; name: string; alias?: string; hasPhoto?: boolean }[]; message?: string } | null;
         if (!res.ok) throw new Error(body?.message ?? t.performerInput.searchFailedHelper);
-        setItems((body?.results ?? []).map((r) => ({ id: r.id, name: r.name, alias: r.alias ?? '' })));
+        setItems((body?.results ?? []).map((r) => ({ id: r.id, name: r.name, alias: r.alias ?? '', hasPhoto: !!r.hasPhoto })));
         setActive(-1);
         setStatus('ready');
       } catch (err) {
@@ -74,7 +75,7 @@ export function PerformerInput({ value, onChange, ariaLabel, fallbackNames = [] 
     if (status !== 'error') return [];
     const q = query.toLocaleLowerCase('id-ID');
     return fallbackNames.filter((n) => n.toLocaleLowerCase('id-ID').includes(q)).slice(0, LOCAL_LIMIT)
-      .map((n) => ({ id: `local:${n}`, name: n, alias: '' }));
+      .map((n) => ({ id: `local:${n}`, name: n, alias: '', hasPhoto: false }));
   }, [status, fallbackNames, query]);
 
   const shown = status === 'error' ? local : items;
@@ -106,7 +107,9 @@ export function PerformerInput({ value, onChange, ariaLabel, fallbackNames = [] 
   }
 
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative flex min-w-0 flex-1 items-center gap-2">
+      <PerformerAvatar name={value.trim()} size={36} debounceMs={500} />
+      <div className="relative min-w-0 flex-1">
       <Input
         role="combobox"
         aria-label={ariaLabel}
@@ -151,7 +154,7 @@ export function PerformerInput({ value, onChange, ariaLabel, fallbackNames = [] 
               onMouseEnter={() => setActive(i)}
               className={`flex cursor-pointer items-start gap-3 px-3 py-2.5 ${i === active ? 'bg-accent-soft' : ''}`}
             >
-              <Music2 size={16} aria-hidden className="mt-1 shrink-0 text-muted" />
+              <PerformerAvatar name={s.name} size={32} enabled={s.hasPhoto} />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{s.name}</span>
                 {s.alias && <span className="block truncate text-xs text-muted">{s.alias}</span>}
@@ -171,6 +174,7 @@ export function PerformerInput({ value, onChange, ariaLabel, fallbackNames = [] 
           </li>
         </ul>
       )}
+      </div>
     </div>
   );
 }

@@ -26,7 +26,7 @@ npm run dev                  # http://localhost:3000
 
 ## Fitur penting
 - **Pencarian lokasi** dengan rekomendasi dinamis, alamat, indikator loading, dan opsi lokasi manual (`/api/places`).
-- **Autocomplete performer** dari Google Sheets (`/api/performers`), tanpa duplikat, dengan input manual bila nama tidak ditemukan.
+- **Autocomplete performer** dari Google Sheets (`/api/performers`), tanpa duplikat, dengan foto (atau inisial bila tidak ada) dan input manual bila nama tidak ditemukan.
 - **Vault** berpassphrase; setelah dibuka, tetap terbuka **1 jam** di perangkat itu (refresh tidak meminta ulang), lalu terkunci otomatis. *Kunci Vault* dan *Keluar* menghapus sesi seketika.
 - **Tiket**: tiap tiket punya *Periode pembelian* (Early Bird, Presale 1-3, Reguler, OTS, Beli dari orang lain, Gratis/Undangan) dan *Kategori tiket* (VIP, GA, 3 Day Pass, dst). Statistik menampilkan sebaran periode pembelian.
 - **Mode festival**: event multi-hari dan multi-stage. Tiap hari bisa ditandai hadir/tidak, tiap performer dan jadwal rundown bisa diberi hari + stage. Performer di hari yang tidak dihadiri tidak dihitung ditonton.
