@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --border: #e2e1dc;
+  --text: #1a1a22;
+  --muted: #5c5c68;
+  --accent: #5b3fe0;
+}
+[data-theme="dark"] {
+  --bg: #0f0f14;
+  --surface: #17171f;
+  --border: #2a2a36;
+  --text: #f2f2f5;
+  --muted: #a6a6b5;
+}
+[data-accent="violet"] { --accent: #5b3fe0; }
+[data-accent="blue"] { --accent: #2a5bd7; }
+[data-accent="green"] { --accent: #1b7f55; }
+[data-accent="orange"] { --accent: #b9510f; }
+[data-accent="pink"] { --accent: #b83a73; }
+[data-theme="dark"][data-accent="violet"] { --accent: #7c63f0; }
+[data-theme="dark"][data-accent="blue"] { --accent: #4a7bf0; }
+[data-theme="dark"][data-accent="green"] { --accent: #25a06d; }
+[data-theme="dark"][data-accent="orange"] { --accent: #d9692a; }
+[data-theme="dark"][data-accent="pink"] { --accent: #d4568d; }
+
+html { font-size: 16px; }
+html[data-size="small"] { font-size: 14px; }
+html[data-size="large"] { font-size: 18px; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --color-accent-fg: color-mix(in srgb, var(--accent) 75%, var(--text));
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Tipografi: satu keluarga font (Bricolage Grotesque, variabel) dengan hierarki bobot yang jelas.
+   400 teks isi, 500 label/menu, 600 tombol & judul kartu, 700-800 judul halaman. */
+@layer base {
+  html { font-family: var(--font-sans); font-optical-sizing: auto; -webkit-text-size-adjust: 100%; }
+  body { font-weight: 400; line-height: 1.55; text-rendering: optimizeLegibility; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { letter-spacing: -0.025em; line-height: 1.15; }
+  h2, h3 { letter-spacing: -0.015em; line-height: 1.25; }
+  /* Kontrol formulir selalu mewarisi font aplikasi (mencegah font bawaan browser pada input/select/tombol). */
+  button, input, select, textarea, optgroup { font-family: inherit; }
+  input[type="date"], input[type="time"] { font-variant-numeric: tabular-nums; }
+}
+
+/* Animasi pindah halaman/section: konten baru masuk dengan fade + naik sedikit.
+   Dipakai template.tsx di (app); durasi pendek agar terasa responsif, bukan menunggu animasi. */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+}
+
+/* Gradien aksen: mengikuti warna aksen pilihan pengguna (Pengaturan > Tampilan). */
+.accent-gradient {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #ec4899));
+}
+.accent-glow { box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent); }

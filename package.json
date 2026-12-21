@@ -1,0 +1,43 @@
+{
+  "name": "gigsbook",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test:crypto": "tsx scripts/crypto-selftest.ts",
+    "test:draft": "tsx scripts/draft-selftest.ts",
+    "test:backup": "tsx scripts/backup-selftest.ts",
+    "test:places": "tsx scripts/places-selftest.ts",
+    "test:performers": "tsx scripts/performers-selftest.ts",
+    "test:session": "tsx scripts/session-selftest.ts",
+    "test:public": "tsx scripts/public-selftest.ts",
+    "test:i18n": "tsx scripts/i18n-selftest.ts",
+    "test:password": "tsx scripts/password-selftest.ts",
+    "test:security": "tsx scripts/security-selftest.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.50.0",
+    "lucide-react": "^0.511.0",
+    "next": "^15.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.35"
+    }
+  }
+}
