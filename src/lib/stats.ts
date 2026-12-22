@@ -5,6 +5,12 @@ import { eventTotals, isPerformerWatched, performerKey, ticketTotals } from '@/l
 import type { EventRecord } from '@/lib/data/events';
 import { currentLocale } from '@/lib/i18n/dictionaries';
 
+/** Urutan performer: jumlah terbanyak, lalu terakhir ditonton (terbaru dulu), lalu abjad. */
+function byRank(a: { name: string; count: number; last: string }, b: { name: string; count: number; last: string }) {
+  return b.count - a.count || b.last.localeCompare(a.last) || a.name.localeCompare(b.name, 'id-ID');
+}
+const latest = (a: string, b: string) => (a > b ? a : b);
+
 /** Nama bulan sesuai bahasa website aktif. */
 export function monthNames(short = false): string[] {
   const fmt = new Intl.DateTimeFormat(currentLocale(), { month: short ? 'short' : 'long' });
@@ -15,7 +21,7 @@ export function computeOverview(events: EventRecord[]) {
   const attended = events.filter((e) => e.payload.attendance === 'attended');
   let ticketsTotal = 0;
   let accommodationTotal = 0;
-  const performers = new Map<string, { name: string; count: number }>();
+  const performers = new Map<string, { name: string; count: number; last: string }>();
   const categories = new Map<string, number>();
 
   for (const e of attended) {
@@ -29,8 +35,9 @@ export function computeOverview(events: EventRecord[]) {
       const key = performerKey(p.name);
       if (seen.has(key)) continue;
       seen.add(key);
-      const entry = performers.get(key) ?? { name: p.name, count: 0 };
+      const entry = performers.get(key) ?? { name: p.name, count: 0, last: '' };
       entry.count += 1;
+      entry.last = latest(entry.last, e.payload.date);
       performers.set(key, entry);
     }
   }
@@ -43,7 +50,7 @@ export function computeOverview(events: EventRecord[]) {
     accommodationTotal,
     totalSpent,
     averagePerEvent: totalEvents ? Math.round(totalSpent / totalEvents) : 0,
-    topPerformers: [...performers.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    topPerformers: [...performers.values()].sort(byRank),
     categories: [...categories.entries()]
       .map(([name, count]) => ({ name, count, percent: Math.round((count / totalEvents) * 100) }))
       .sort((a, b) => b.count - a.count),
@@ -122,7 +129,7 @@ export function performerIndex(events: EventRecord[]) {
   }
   return [...map.values()]
     .map((r) => ({ ...r, events: [...r.events].sort((a, b) => b.payload.date.localeCompare(a.payload.date)) }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    .sort((a, b) => byRank({ ...a, last: a.events[0].payload.date }, { ...b, last: b.events[0].payload.date }));
 }
 
 // ====================== Statistik halaman Statistics & Performers ======================
@@ -166,7 +173,7 @@ export function computeStatistics(events: EventRecord[], filter: StatFilter) {
   let accommodationTotal = 0;
   const spendingByCategory = new Map<string, number>();
   const categories = new Map<string, number>();
-  const performers = new Map<string, { name: string; count: number }>();
+  const performers = new Map<string, { name: string; count: number; last: string }>();
   const perMonth = new Map<string, number>(); // untuk grafik tahun terpilih (spent per bulan)
   const periods = new Map<string, { count: number; spent: number }>(); // periode pembelian tiket
 
@@ -187,8 +194,9 @@ export function computeStatistics(events: EventRecord[], filter: StatFilter) {
       const key = performerKey(p.name);
       if (seen.has(key)) continue;
       seen.add(key);
-      const entry = performers.get(key) ?? { name: p.name, count: 0 };
+      const entry = performers.get(key) ?? { name: p.name, count: 0, last: '' };
       entry.count += 1;
+      entry.last = latest(entry.last, e.payload.date);
       performers.set(key, entry);
     }
   }
@@ -242,7 +250,7 @@ export function computeStatistics(events: EventRecord[], filter: StatFilter) {
       .sort((a, b) => b.count - a.count || b.spent - a.spent),
     cancelled,
     categories: categoryList,
-    performers: [...performers.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    performers: [...performers.values()].sort(byRank),
     spendingByCategory: [...spendingByCategory.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value),
     periodSeries,
     extras: {
@@ -273,5 +281,5 @@ export function computePerformers(events: EventRecord[]) {
   }
   const list = [...map.values()];
   for (const x of list) x.events.sort((a, b) => b.date.localeCompare(a.date));
-  return list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return list.sort((a, b) => byRank({ ...a, last: a.events[0].date }, { ...b, last: b.events[0].date }));
 }

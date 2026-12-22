@@ -2,7 +2,7 @@
 // src/app/(app)/performers/page.tsx - daftar performer + jumlah ditonton (otomatis dari event).
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronDown, ChevronRight, Crown, Mic2, Search, Ticket } from 'lucide-react';
+import { CalendarDays, ChevronRight, Crown, Mic2, Search, Ticket } from 'lucide-react';
 import { useEvents } from '@/components/providers/events-provider';
 import { Card, Input, Spinner } from '@/components/ui';
 import { PerformerPhoto } from '@/components/performer-avatar';
@@ -33,22 +33,29 @@ function initials(name: string) {
   return letters.toUpperCase();
 }
 
-function Avatar({ name, top }: { name: string; top: boolean }) {
+// Gaya per peringkat: 1 paling besar (emas), 2 perak, 3 perunggu, 4 ke bawah standar.
+const RANK_STYLES = [
+  { card: 'border-2 border-amber-400', ring: 'border-amber-400', row: 'min-h-40 py-4', num: 'text-3xl text-fg', avatar: 'h-20 w-20 text-2xl', name: 'text-2xl', date: 'text-[13px]' },
+  { card: 'border-2 border-slate-400', ring: 'border-slate-400', row: 'min-h-28 py-3.5', num: 'text-2xl text-fg', avatar: 'h-16 w-16 text-xl', name: 'text-lg', date: 'text-[13px]' },
+  { card: 'border-2 border-[#c07a45]', ring: 'border-[#c07a45]', row: 'min-h-24 py-3.5', num: 'text-2xl text-fg', avatar: 'h-14 w-14 text-lg', name: 'text-[17px]', date: 'text-xs' },
+];
+const STANDARD = { card: 'border border-border', ring: '', row: 'min-h-[4.75rem] py-3', num: 'text-base text-muted', avatar: 'h-12 w-12 text-[15px]', name: 'text-base', date: 'text-xs' };
+
+function Avatar({ name, size, ring, top }: { name: string; size: string; ring: string; top: boolean }) {
+  const photo = (
+    <span
+      aria-hidden
+      className={`relative flex items-center justify-center overflow-hidden rounded-full font-extrabold tracking-tight text-white ${size}`}
+      style={{ background: AVATARS[hash(name.toLowerCase()) % AVATARS.length] }}
+    >
+      {initials(name)}
+      <PerformerPhoto name={name} />
+    </span>
+  );
   return (
-    <span className="relative shrink-0">
-      <span
-        aria-hidden
-        className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-[15px] font-extrabold tracking-tight text-white shadow-sm ring-2 ring-surface"
-        style={{ background: AVATARS[hash(name.toLowerCase()) % AVATARS.length] }}
-      >
-        {initials(name)}
-        <PerformerPhoto name={name} />
-      </span>
-      {top && (
-        <span aria-hidden className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-amber-950 ring-2 ring-surface">
-          <Crown size={11} strokeWidth={2.5} />
-        </span>
-      )}
+    <span className="flex shrink-0 flex-col items-center gap-0.5">
+      {top && <Crown aria-hidden size={32} strokeWidth={1.5} className="fill-amber-400 text-amber-400" />}
+      {ring ? <span className={`rounded-full border-[3px] p-[3px] ${ring}`}>{photo}</span> : photo}
     </span>
   );
 }
@@ -74,7 +81,6 @@ export default function PerformersPage() {
     const needle = query.trim().toLowerCase();
     return needle ? all.filter((p) => p.name.toLowerCase().includes(needle)) : all;
   }, [all, query]);
-  const max = all[0]?.count ?? 0;
   const totals = useMemo(() => {
     const eventIds = new Set<string>();
     let watches = 0;
@@ -113,26 +119,21 @@ export default function PerformersPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {list.map((p, i) => {
-            const isTop = max > 1 && p.count === max;
+            const rank = all.indexOf(p); // peringkat asli, tidak berubah saat mencari
+            const style = RANK_STYLES[rank] ?? STANDARD;
             return (
               <li key={p.key} className="page-enter" style={{ animationDelay: `${Math.min(i, 10) * 35}ms` }}>
-                <details className="group overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition hover:border-accent/40 hover:shadow-md open:border-accent/50 open:shadow-md">
-                  <summary className="flex min-h-[4.5rem] cursor-pointer list-none items-center gap-3.5 px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                    <Avatar name={p.name} top={isTop} />
+                <details className={`overflow-hidden rounded-2xl bg-surface shadow-sm transition hover:shadow-md open:shadow-md ${style.card}`}>
+                  <summary className={`flex cursor-pointer list-none items-center gap-3 px-3.5 focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden ${style.row}`}>
+                    <span className={`w-6 shrink-0 text-center font-extrabold ${style.num}`}>{rank + 1}</span>
+                    <Avatar name={p.name} size={style.avatar} ring={style.ring} top={rank === 0} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[17px] font-bold leading-tight">{p.name}</span>
-                      <span className="mt-0.5 block truncate text-xs text-muted">
-                        {isTop ? <span className="font-semibold text-accent-fg">{t.performers.favorite} · </span> : null}
-                        {fill(t.performers.lastSeen, { date: formatDateLong(p.events[0].date) })}
-                      </span>
-                      <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-accent-soft">
-                        <span className="accent-gradient block h-full rounded-full" style={{ width: `${Math.max(12, (p.count / max) * 100)}%` }} />
-                      </span>
+                      <span className={`line-clamp-2 break-words font-bold leading-tight ${style.name}`}>{p.name}</span>
+                      <span className={`mt-1 block text-muted ${style.date}`}>{formatDateLong(p.events[0].date)}</span>
                     </span>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${isTop ? 'accent-gradient accent-glow text-white' : 'bg-accent-soft text-accent-fg'}`}>
-                      {fill(t.performers.times, { count: p.count })}
+                    <span className={`shrink-0 rounded-full px-3.5 py-1 text-sm font-bold ${rank === 0 ? 'accent-gradient text-white' : 'bg-accent-soft text-accent-fg'}`}>
+                      {p.count}x
                     </span>
-                    <ChevronDown size={18} aria-hidden className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
                   </summary>
                   <ul className="flex flex-col gap-2 border-t border-border bg-bg/60 px-3 py-3 text-sm">
                     {p.events.map((e) => (
